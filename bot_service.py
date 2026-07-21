@@ -1,30 +1,17 @@
-from database import (
-    create_table,
-    create_table_categories,
-    create_table_currencies,
-    create_table_expenses,
-    create_table_state,
-    create_table_users,
-    get_last_update_id,
-    get_user_id_by_telegram_id,
-    get_user_usd_expenses,
-    save_expense,
-    save_last_update_id,
-    save_messages,
-    save_user,
-)
+from db.repositories.user import get_user_id_by_telegram_id, save_user
+from db.repositories.expense import get_user_usd_expenses, save_expense
+from db.repositories.bot_state import get_last_update_id, save_last_update_id
+from db.repositories.message import save_messages
+
+from db.init_db import init_db
+
 from expense_parser import parse_expense_text
 from parsers import prepare_messages
 from telegram_client import get_updates, send_message
 
 
 def initialize_storage():
-    create_table()
-    create_table_state()
-    create_table_users()
-    create_table_categories()
-    create_table_currencies()
-    create_table_expenses()
+    init_db()
 
 
 def process_updates_once():
