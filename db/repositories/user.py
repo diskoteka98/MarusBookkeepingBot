@@ -1,4 +1,6 @@
 from db.session import SessionLocal
+from sqlalchemy import select
+
 from db.models import User
 
 from datetime import datetime, timezone
@@ -7,7 +9,8 @@ from datetime import datetime, timezone
 def get_user_id_by_telegram_id(telegram_id: int) -> int | None:
     session = SessionLocal()
     try:
-        user = session.query(User).filter_by(telegram_id=telegram_id).first()
+        stmt = select(User).where(User.telegram_id == telegram_id)
+        user = session.execute(stmt).scalar_one_or_none()
         if user is None:
             return None
         return user.id
@@ -18,7 +21,8 @@ def get_user_id_by_telegram_id(telegram_id: int) -> int | None:
 def save_user(telegram_id: int, username: str | None) -> None:
     session = SessionLocal()
     try:
-        existing = session.query(User).filter_by(telegram_id=telegram_id).first()
+        stmt = select(User).where(User.telegram_id == telegram_id)
+        existing = session.execute(stmt).scalar_one_or_none()
         if existing is not None:
             return
         user = User(

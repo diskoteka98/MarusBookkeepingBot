@@ -1,5 +1,8 @@
 from db.repositories.user import get_user_id_by_telegram_id, save_user
-from db.repositories.expense import get_user_usd_expenses, save_expense
+from db.repositories.expense import (
+    get_user_usd_expenses,
+    save_message_and_expense,
+)
 from db.repositories.bot_state import get_last_update_id, save_last_update_id
 from db.repositories.message import save_messages
 
@@ -25,12 +28,12 @@ def process_updates_once():
     for message in messages:
         save_user(message.user_id, message.username)
 
-    save_messages(messages)
-
     for message in messages:
         text = (message.text or "").strip().lower()
 
         if text == "report":
+            save_messages([message])
+
             internal_user_id = get_user_id_by_telegram_id(message.user_id)
             if internal_user_id is None:
                 continue
@@ -42,18 +45,19 @@ def process_updates_once():
 
         parsed = parse_expense_text(message.text)
         if not parsed:
+            save_messages([message])
             continue
 
         internal_user_id = get_user_id_by_telegram_id(message.user_id)
         if internal_user_id is None:
             continue
 
-        save_expense(
+        save_message_and_expense(
+            message=message,
             user_id=internal_user_id,
             category_id=1,
             currency_code=parsed.currency_code,
             amount=parsed.amount,
-            message_update_id=message.update_id,
             note=parsed.note,
         )
 
