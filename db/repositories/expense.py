@@ -99,3 +99,37 @@ def save_message_and_expense(
         raise
     finally:
         session.close()
+
+
+def list_expenses(session, *, limit: int = 50, offset: int = 0) -> list[Expense]:
+    stmt = select(Expense).order_by(Expense.id).offset(offset).limit(limit)
+    return list(session.execute(stmt).scalars().all())
+
+
+def get_expense_by_id(session, expense_id: int) -> Expense | None:
+    return session.get(Expense, expense_id)
+
+
+def create_expense(
+    session,
+    *,
+    user_id: int,
+    category_id: int,
+    currency_code: str,
+    amount: float,
+    note: str,
+) -> Expense:
+
+    expense = Expense(
+        user_id=user_id,
+        category_id=category_id,
+        currency_code=currency_code,
+        amount=amount,
+        message_update_id=None,
+        note=note,
+        created_at=datetime.now(timezone.utc).isoformat(),
+    )
+    session.add(expense)
+    session.commit()
+    session.refresh(expense)
+    return expense

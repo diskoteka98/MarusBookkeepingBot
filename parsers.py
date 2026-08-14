@@ -22,3 +22,14 @@ def prepare_messages(data: dict) -> list[IncomingMessage]:
         )
 
     return formatted_data
+
+
+def wrap_telegram_update(update: dict) -> dict:
+    if "message" not in update:
+        return {"result": []}
+
+    return {"result": [update]}
+
+
+def prepare_messages_from_webhook_update(update: dict) -> list[IncomingMessage]:
+    return prepare_messages(wrap_telegram_update(update))

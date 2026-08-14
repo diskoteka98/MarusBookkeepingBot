@@ -9,6 +9,7 @@ from db.repositories.message import save_messages
 from db.init_db import init_db
 
 from expense_parser import parse_expense_text
+from models import IncomingMessage
 from parsers import prepare_messages
 from telegram_client import get_updates, send_message
 
@@ -24,6 +25,28 @@ def process_updates_once():
 
     if not messages:
         return
+
+    handle_messages(messages)
+
+    last_id = max(message.update_id for message in messages)
+    save_last_update_id(last_id)
+
+
+def build_usd_report(expenses: list[dict]) -> str:
+    if not expenses:
+        return "Пока нет расходов в USD."
+
+    lines = ["Расходы (USD):"]
+    for item in expenses:
+        lines.append(f"- {item['note']} — {item['amount']} USD")
+
+    total = sum(item["amount"] for item in expenses)
+    lines.append("")
+    lines.append(f"Итого: {total} USD")
+    return "\n".join(lines)
+
+
+def handle_messages(messages: list[IncomingMessage]) -> None:
 
     for message in messages:
         save_user(message.user_id, message.username)
@@ -60,20 +83,3 @@ def process_updates_once():
             amount=parsed.amount,
             note=parsed.note,
         )
-
-    last_id = max(message.update_id for message in messages)
-    save_last_update_id(last_id)
-
-
-def build_usd_report(expenses: list[dict]) -> str:
-    if not expenses:
-        return "Пока нет расходов в USD."
-
-    lines = ["Расходы (USD):"]
-    for item in expenses:
-        lines.append(f"- {item['note']} — {item['amount']} USD")
-
-    total = sum(item["amount"] for item in expenses)
-    lines.append("")
-    lines.append(f"Итого: {total} USD")
-    return "\n".join(lines)
